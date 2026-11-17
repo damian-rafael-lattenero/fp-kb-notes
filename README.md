@@ -20,6 +20,7 @@ concurrencia declarativa y pirámide de tests completa.
 - [kap-abstractions.md](kap-abstractions.md) — el mapeo kap: dónde viven Functor/Applicative/Monad/Validated/Ref
 - [algebraic-laws-testing.md](algebraic-laws-testing.md) — leyes algebraicas → property tests (Kotest)
 - [kotlin-fp-practice.md](kotlin-fp-practice.md) — idiomas Kotlin aplicados (sealed, value class, suspend, Flow)
+- [typescript-6-7-features.md](typescript-6-7-features.md) — TS 6.0 defaults + TS 7.0 native Go port (8–12x, --checkers/--builders, side-by-side with @typescript/typescript6, 7.1 API beta) + fork adoption recipe
 - [concurrency-reactive.md](concurrency-reactive.md) — concurrencia declarativa: backpressure, cancelación, límites
 - [testing-pyramid.md](testing-pyramid.md) — unit/integration/e2e/e2e-black-box + property tests
 - [bibliography.md](bibliography.md) — el canon del owner: qué leer para qué (Haskell puro ↔ Kotlin aplicado)

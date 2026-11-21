@@ -18,6 +18,13 @@ every "measured" entry below bit us in real code.
    modes verified, zero if in the flow. The intermediate shape (one
    else-if chain moved into a `pick-mode` classifier) is STILL the
    anti-pattern: the owner rejected it — the chain must DIE, not relocate.
+   The same table works for pure CLASSIFIER mappings: ram-clean's
+   family-of (regex → family) became a predicate table where the login
+   exclusion lives in ROW PRECEDENCE (the `^login` row precedes `^logi`)
+   because rust regex has no lookahead — measured 21/11, caught by the
+   owner's diff-ask AFTER it shipped: the RAG serves the law on query, it
+   does not lint while writing; the mechanical layer (a hook that greps
+   for else-if chains) is the pending upgrade.
 2. **Orphaned `else` / `else if` on a fresh line** — after a one-line
    `if (c) { x }`, an `else` starting the NEXT LINE parses as a command
    (`Command 'else' not found`, same family as orphaned `or`/`and`).

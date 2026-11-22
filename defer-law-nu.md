@@ -1,5 +1,15 @@
 # The defer law — laziness in a strict shell (owner law, 2026-11-21)
 
+**FIFTH MECHANISM — table payloads are EAGER [verified 0.117.0, 22/11]**:
+a dispatch table's payload fields evaluate at TABLE-CONSTRUCTION time, not
+at selection time. `{keep: (ok (do $f.value $x.value)), when: {...}}` ran
+the catch-all's apply on a null value and crashed (`can't convert nothing
+to Closure`) even though that row was never selected — the nushell-fp gate
+caught it (test_types) during the types.nu self-audit. Fix: payloads as
+THUNKS — `{keep: {|| ok (do $f.value $x.value)}}`, force only the winner
+(`| get keep | do $in`). The rule: **rows pick the branch, only the winner
+pays.** Lived in nushell-fp `result-ap`.
+
 Nushell is EAGER: `let x = expensive` evaluates NOW; there are no thunks,
 no lazy lists, no call-by-need at binding time. The owner asked whether a
 string built by concatenation was lazy — measured answer: NO, every `+` ran

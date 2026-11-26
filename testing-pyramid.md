@@ -1,39 +1,38 @@
-# Pirámide de tests del owner (unit → e2e black-box)
+# The owner's test pyramid (unit → e2e black-box)
 
-El estándar: 4 capas + property tests + tiempo virtual. Lo que hace kap y agent-brain
-es la referencia ejecutable.
+The standard: 4 layers + property tests + virtual time. What kap and agent-brain do
+is the executable reference.
 
-## 1. Unit (núcleo puro)
+## 1. Unit (pure core)
 
-- El núcleo puro se testea sin mocks: es matemática (dado input → output).
-- Si un unit test necesita mockear IO, el diseño está mal: mové el efecto al borde.
-- Assertions deterministas; sin tiempo real.
+- The pure core is tested without mocks: it is mathematics (given input → output).
+- If a unit test needs to mock IO, the design is wrong: move the effect to the edge.
+- Deterministic assertions; no real time.
 
-## 2. Property tests (leyes e invariantes)
+## 2. Property tests (laws and invariants)
 
-- Kotest `checkAll` + generadores; cada ley una propiedad ([[algebraic-laws-testing]]).
-- Nombres canónicos: `*LawsTest.kt`, `*PropertyTest.kt`.
-- kap-kotest trae los helpers; usarlos antes de reinventar generadores.
+- Kotest `checkAll` + generators; each law one property ([[algebraic-laws-testing]]).
+- Canonical names: `*LawsTest.kt`, `*PropertyTest.kt`.
+- kap-kotest brings the helpers; use them before reinventing generators.
 
-## 3. Integration (bordes con deps reales de mentira realista)
+## 3. Integration (edges with real deps in a realistic fake)
 
-- SPIs/adapters contra Testcontainers (pg real, redpanda real) o fakes tipados.
-- La concurrencia se testea determinista: **latches y condiciones, NUNCA sleeps**
-  (patrón de `SyncCellTest.kt`: threads reales + latches; patrón kap-stream: virtual time).
+- SPIs/adapters against Testcontainers (real pg, real redpanda) or typed fakes.
+- Concurrency is tested deterministically: **latches and conditions, NEVER sleeps**
+  (`SyncCellTest.kt` pattern: real threads + latches; kap-stream pattern: virtual time).
 
-## 4. E2E y E2E black-box (la app real)
+## 4. E2E and E2E black-box (the real app)
 
-- E2E: la app real arrancada, protocolo real, ambiente lo más parecido a producción
-  (agent-brain: `make e2e-real` — el protocolo MCP real contra el binario instalado).
-- Black-box: SOLO la interfaz pública (HTTP/bus/CLI), nada de internals; assertions
-  sobre efectos observables (rows en pg, mensajes en Kafka, respuestas HTTP).
-- Los suites de calidad son gates en CI con umbral (agent-brain: `eval` recall gate 0.9;
-  no es "sugerencia", es el gate).
+- E2E: the real app started, real protocol, an environment as close to production as
+  possible (agent-brain: `make e2e-real` — the real MCP protocol against the installed binary).
+- Black-box: ONLY the public interface (HTTP/bus/CLI), no internals; assertions on
+  observable effects (rows in pg, messages in Kafka, HTTP responses).
+- Quality suites are gates in CI with a threshold (agent-brain: `eval` recall gate 0.9;
+  it is not a "suggestion", it is the gate).
 
-## Reglas transversales
+## Cross-cutting rules
 
-- Tiempo virtual para todo lo asíncrono (`advanceTime`/clocks inyectados); sleeps baneados.
-- Cada bug de producción muere como test primero (regresión) y recién después el fix.
-- El gate de calidad es CI, no el pre-push hook local (ver AGENTS.md Git).
-- Tests de leyes NO se borran ni se debilitan para "arreglar" el build: si la ley
-  falla, el código está roto.
+- Virtual time for everything asynchronous (`advanceTime`/injected clocks); sleeps banned.
+- Every production bug dies as a test first (regression), and only then the fix.
+- The quality gate is CI, not the local pre-push hook (see AGENTS.md Git).
+- Law tests are NOT deleted or weakened to "fix" the build: if the law fails, the code is broken.

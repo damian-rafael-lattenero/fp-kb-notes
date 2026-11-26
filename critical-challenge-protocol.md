@@ -28,27 +28,27 @@ fix is structural.
 ## The standing templates (Spanish — the owner's asking language)
 
 **Falsifiable challenge (before building):**
-> Voy a decidir: <idea>. Con la evidencia adjunta, buscá hasta 3 objeciones
-> REALES de fracaso — cada una con la medición o el cheque que la confirmaría
-> o refutaría. Si una objeción no puede falsificarse, no la incluyas. Si no
-> hay objeciones reales, decí que la idea está en pie y por qué.
+> I am going to decide: <idea>. With the attached evidence, find up to 3
+> REAL failure objections — each one with the measurement or the check that
+> would confirm or refute it. If an objection cannot be falsified, do not include
+> it. If there are no real objections, say that the idea stands and why.
 
 **Two-model challenge (the strongest):**
-> Modelo A produjo esta decisión. Modelo B: jugá el juez — leé la evidencia,
-> no la defendas ni la destruyas. Nomeá hasta 3 riesgos con su cheque
-> falsable cada uno y un veredicto: proceder / proceder con cambios / matar.
+> Model A produced this decision. Model B: play the judge — read the evidence,
+> do not defend it or destroy it. Name up to 3 risks with their falsifiable
+> check each, and a verdict: proceed / proceed with changes / kill.
 
 **Socratic with terminal conditions:**
-> No me des soluciones. Preguntame de a una hasta que podamos nombrar la
-> medición que mataría o confirmaría la idea. Empezá por: ¿qué medición,
-> si diera el peor resultado, mataría esto?
+> Do not give me solutions. Ask me one at a time until we can name the
+> measurement that would kill or confirm the idea. Start with: which measurement,
+> if it gave the worst result, would kill this?
 
 ## Why this beats the popular prompts
 
 | Popular prompt | This protocol |
 |---|---|
 | Role assignment ("act as...") | Different model or context — real independence |
-| Fixed counts ("3 argumentos") | No quota — absence of objections is an answer |
+| Fixed counts ("3 arguments") | No quota — absence of objections is an answer |
 | "Be harsh" (tone) | Falsifiable checks (content) |
 | Proposal alone | Evidence attached (numbers, docs) |
 | Validation as the goal | Terminal conditions: what kills the idea |

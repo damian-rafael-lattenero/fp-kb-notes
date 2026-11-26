@@ -1,57 +1,57 @@
-# El mapeo kap: las abstracciones ya existen
+# The kap mapping: the abstractions already exist
 
-kap es el framework funcional del owner (Kotlin, 5.x). Regla dura: **no reinventes** —
-si kap ya tiene la abstracción, usala; si una función simple es más clara, no la
-introduzcas. Las leyes algebraicas están property-testeadas con Kotest: refactorizar
-con estos combinadores es seguro (la ley garantiza substitutabilidad).
+kap is the owner's functional framework (Kotlin, 5.x). Hard rule: **do not reinvent** —
+if kap already has the abstraction, use it; if a simple function is clearer, do not
+introduce it. The algebraic laws are property-tested with Kotest: refactoring with
+these combinators is safe (the law guarantees substitutability).
 
-## Mapping Haskell → kap
+## Haskell → kap mapping
 
-| Concepto Haskell | En kap |
+| Haskell concept | In kap |
 |---|---|
 | Functor / `fmap` | `map` |
 | Applicative / `ap` | `.with` |
 | Monad / `bind` | `andThen` |
-| Currying + validación de tipos | `@KapTypeSafe` |
+| Currying + type validation | `@KapTypeSafe` |
 | Backpressure (Reactive Streams) | ADT `Backpressure` |
-| FRP behavior (estado que pliega eventos) | fold de `RenderState` (núcleo de render U5) |
+| FRP behavior (state that folds events) | fold of `RenderState` (U5 render core) |
 | `newtype` / domain types | value class + `@KapTypeSafe` |
-| `IORef` / `MVar` (sin suspender) | `Ref.sync` / `SyncCell` |
+| `IORef` / `MVar` (without suspending) | `Ref.sync` / `SyncCell` |
 | ST/concurrency state | `Ref` (suspending) |
 
-## Leyes de Kap (Functor, Applicative, Monad — todas property-testeadas)
+## Laws of Kap (Functor, Applicative, Monad — all property-tested)
 
-- Functor: identidad (`fa.map { it } == fa`), composición (`fa.map(g).map(f) == fa.map { f(g(it)) }`)
-- Applicative: identidad, homomorfismo, interchange, composición asociativa
-- Monad: left identity, right identity, asociatividad de `andThen`
+- Functor: identity (`fa.map { it } == fa`), composition (`fa.map(g).map(f) == fa.map { f(g(it)) }`)
+- Applicative: identity, homomorphism, interchange, associative composition
+- Monad: left identity, right identity, associativity of `andThen`
 
-## Validated: Applicative, NO Monad (decisión de diseño citable)
+## Validated: Applicative, NOT Monad (citable design decision)
 
-`Validated` (combinadores `withV`/`zipV`) acumula errores: `invalid(e1) withV invalid(e2)`
-acumula ambos en `NonEmptyList`. Ser Monad forzaría short-circuit y destruiría la
-acumulación → applicative-only **a propósito**. Para validaciones de formularios/inputs
-donde querés TODOS los errores: `Validated`. Para pipelines secuenciales donde el primer
-error corta: `Either` + `andThen`.
+`Validated` (combinators `withV`/`zipV`) accumulates errors: `invalid(e1) withV invalid(e2)`
+accumulates both in `NonEmptyList`. Being a Monad would force a short-circuit and destroy
+the accumulation → applicative-only **on purpose**. For form/input validations where you
+want ALL the errors: `Validated`. For sequential pipelines where the first error
+short-circuits: `Either` + `andThen`.
 
-## Ley de aislamiento (CONVERT/RETRY)
+## Isolation law (CONVERT/RETRY)
 
-Operadores convert/retry (`settled`, `traverseSettled`, `recover`, `recoverWith`,
-`orElse`, `firstSuccessOf`, `catching`, `retry`, `withCircuitBreaker`) corren su operando
-dentro de su propio `coroutineScope` (kap-core `Isolation.kt`; escape hatch público:
-`Kap<A>.isolated()`). Garantía: el primer fallo de un hijo paralelo se observa como
-fallo ordinario; el coroutine del operador NO se cancela; los hermanos externos no se
-afectan. Referencia: `IsolationLawsTest.kt` + `IsolationResilienceTest.kt`.
+convert/retry operators (`settled`, `traverseSettled`, `recover`, `recoverWith`,
+`orElse`, `firstSuccessOf`, `catching`, `retry`, `withCircuitBreaker`) run their operand
+inside their own `coroutineScope` (kap-core `Isolation.kt`; public escape hatch:
+`Kap<A>.isolated()`). Guarantee: the first failure of a parallel child is observed as an
+ordinary failure; the operator's coroutine is NOT cancelled; the external siblings are
+not affected. Reference: `IsolationLawsTest.kt` + `IsolationResilienceTest.kt`.
 
-## SyncCell / Ref.sync: mutación acotada y con leyes
+## SyncCell / Ref.sync: bounded mutation with laws
 
-Para SPIs que no pueden suspender (tracer, listeners, shutdown hooks): `SyncCell`
-(register atómico lock-free). Leyes: atomicidad (no se pierde escrituras), RMW
-correcto bajo contención, **sin suspensión ni locks**, misma semántica que `Ref`
-(`get`/`set`/`update`/`getAndUpdate`/`modify`). Cualquier otra mutación compartida
-→ sospechar; el default es `Ref` suspending o inmutabilidad.
+For SPIs that cannot suspend (tracer, listeners, shutdown hooks): `SyncCell`
+(lock-free atomic register). Laws: atomicity (no writes are lost), correct RMW under
+contention, **without suspension or locks**, same semantics as `Ref`
+(`get`/`set`/`update`/`getAndUpdate`/`modify`). Any other shared mutation → suspect it;
+the default is a suspending `Ref` or immutability.
 
-## Resiliencia incluida
+## Built-in resilience
 
-retry con schedules, circuit breaker (`withCircuitBreaker`), timeouts, bulkheads —
-ya existen en kap-resilience con su ley de aislamiento. Nunca armar retry/timeout
-a mano con coroutines sueltas.
+retry with schedules, circuit breaker (`withCircuitBreaker`), timeouts, bulkheads —
+they already exist in kap-resilience with their isolation law. Never build retry/timeout
+by hand with loose coroutines.

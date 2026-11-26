@@ -22,7 +22,7 @@ a new case = all sites break compilation = guided refactoring.
 
 ```kotlin
 @JvmInline @KapTypeSafe value class Email(val raw: String)
-@JvmInline @KapTypeSafe value class NonEmptyList<A>(...)  // o el tipo kap equivalente
+@JvmInline @KapTypeSafe value class NonEmptyList<A>(...)  // or the equivalent kap type
 ```
 
 `String` for email, `Int` for age, `List<T>` for "at least one" — these are

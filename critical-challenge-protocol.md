@@ -25,7 +25,7 @@ fix is structural.
    would kill the idea. If no measurement exists, that IS the first finding:
    an unfalsifiable plan is the weakest plan.
 
-## The standing templates (Spanish — the owner's asking language)
+## The standing templates
 
 **Falsifiable challenge (before building):**
 > I am going to decide: <idea>. With the attached evidence, find up to 3

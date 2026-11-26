@@ -11,7 +11,7 @@ sealed interface PaymentState {
     data class Pending(val attempt: Int) : PaymentState
     data class Authorized(val auth: AuthToken) : PaymentState
     data class Failed(val reason: FailureReason) : PaymentState
-    // data object/settled según corresponda
+    // data object/settled as appropriate
 }
 ```
 

@@ -1,43 +1,43 @@
-# Concurrencia declarativa (la doctrina kap)
+# Declarative concurrency (the kap doctrine)
 
-La concurrencia NO se escribe como loops ni como hilos: es composición de valores
-con políticas explícitas. El detekt rule `ManualWaitLoop` de kap lo hace mecánico.
+Concurrency is NOT written as loops or as threads: it is the composition of values
+with explicit policies. kap's detekt rule `ManualWaitLoop` makes it mechanical.
 
-## Leyes de la doctrina
+## Laws of the doctrine
 
-1. **El cadence es un valor (`Schedule`), no un loop.** `while(true) { poll(); delay(1s) }`
-   está PROHIBIDO (detekt `ManualWaitLoop`). Idiomático:
+1. **The cadence is a value (`Schedule`), not a loop.** `while(true) { poll(); delay(1s) }`
+   is FORBIDDEN (detekt `ManualWaitLoop`). Idiomatic:
    `Kap { api.poll() }.repeatWhile { it == null }.retry(Schedule.spaced(1.seconds))`.
-   El delay, el jitter, el stop y la cancelación quedan como política.
-2. **Backpressure es un valor nombrado en cada stage** (kap-stream). Estrategias:
-   Suspend (exact, default — nunca se pierde nada), buffer, conflate, drop oldest/newest,
-   keep-last-n. La elección se escribe en el stage donde aplica.
-3. **Drain con ventana de silencio, no con contadores**: `pollUntilQuiet` +
-   `Schedule.debounce(n) { it.quiet }` — termina por política (n polls vacíos
-   consecutivos), no por un contador en el loop; un budget explícito
-   (`Schedule.times`, `withMaxDuration`) es early-stop declarado.
-4. **Estructurada siempre**: scope por fase, hijos cancelados si un branch falla
-   (ley de kap: "failure path of `with` cancels siblings"). Prohibido: `GlobalScope`,
-   `CoroutineScope()` suelto, tareas huérfanas.
-5. **Aislamiento para convert/retry**: operadores de conversión corren en su propio
-   `coroutineScope` (ley Isolation) — un hijo que falla se convierte en valor,
-   no cancela al operador ni a hermanos externos.
-6. **Cancelación sagrada**: `CancellationException` nunca se captura ni convierte;
-   para timeout-retryable usar `timeoutAsFailure(d)`, no `timeout(d)` pelado
-   (que lanza cancellation y todo retry lo re-lanza).
-7. **Estado compartido**: inmutabilidad > `Ref` (suspending) > `SyncCell` (lock-free,
-   sin suspender, mismas leyes). Un objeto mutable suelto en dominio es un bug futuro.
-8. **Prohibidos**: `Thread.sleep` en código de producción y en tests; hilos manuales;
-   `runBlocking` fuera de main/test; reintentos sin schedule ni límite.
+   The delay, the jitter, the stop and the cancellation remain as policy.
+2. **Backpressure is a named value in every stage** (kap-stream). Strategies:
+   Suspend (exact, default — nothing is ever lost), buffer, conflate, drop oldest/newest,
+   keep-last-n. The choice is written in the stage where it applies.
+3. **Drain with a silence window, not with counters**: `pollUntilQuiet` +
+   `Schedule.debounce(n) { it.quiet }` — it ends by policy (n consecutive empty
+   polls), not by a counter in the loop; an explicit budget (`Schedule.times`,
+   `withMaxDuration`) is a declared early-stop.
+4. **Structured, always**: one scope per phase, children cancelled if a branch fails
+   (kap law: "failure path of `with` cancels siblings"). Forbidden: `GlobalScope`,
+   a loose `CoroutineScope()`, orphan tasks.
+5. **Isolation for convert/retry**: conversion operators run in their own
+   `coroutineScope` (Isolation law) — a child that fails becomes a value, it does not
+   cancel the operator or external siblings.
+6. **Sacred cancellation**: `CancellationException` is never caught or converted;
+   for a retryable timeout use `timeoutAsFailure(d)`, not a bare `timeout(d)`
+   (which throws cancellation and every retry re-throws it).
+7. **Shared state**: immutability > `Ref` (suspending) > `SyncCell` (lock-free,
+   without suspending, same laws). A loose mutable object in the domain is a future bug.
+8. **Forbidden**: `Thread.sleep` in production code and in tests; manual threads;
+   `runBlocking` outside main/test; retries without a schedule or a limit.
 
-## Scheduling como composición
+## Scheduling as composition
 
 `Schedule.spaced(d)`, `Schedule.times(n)`, `Schedule.doUntil { }`,
-`Schedule.debounce(n) { p }`, combinados con `and` — la política es un dato que
-se testea en tiempo virtual.
+`Schedule.debounce(n) { p }`, combined with `and` — the policy is data that is
+tested in virtual time.
 
-## FRP (behavior que pliega eventos)
+## FRP (behavior that folds events)
 
-Estado derivado = fold de eventos (`RenderState` en el render U5): un solo lugar
-donde el estado pliega, eventos inmutables entran, estado nuevo sale. Nada de
-estado mutable sincronizado a mano entre listeners.
+Derived state = fold of events (`RenderState` in the U5 render): a single place
+where the state folds, immutable events come in, new state comes out. No
+mutable state synchronized by hand between listeners.

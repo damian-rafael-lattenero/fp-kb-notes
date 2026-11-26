@@ -1,31 +1,32 @@
-# Núcleo puro, efectos al borde (la ley central)
+# Pure core, effects at the edge (the central law)
 
-El programa es un **valor que se calcula**, no una secuencia de pasos que mutan estado.
-El tipo declara *qué existe*; la lógica declara *cómo se compone*. Cada estado inválido
-que el tipo rechaza es un test, un log y un bug que nunca llegan a existir.
+The program is a **value that is computed**, not a sequence of steps that mutate state.
+The type declares *what exists*; the logic declares *how it composes*. Every invalid
+state the type rejects is a test, a log and a bug that never come to exist.
 
-## Procedimiento para código nuevo
+## Procedure for new code
 
-1. **Tipos primero.** Modelá el dominio como ADT (sealed class / union discriminada)
-   ANTES de escribir lógica. ¿Qué estados existen de verdad? Hacé los inválidos
-   irrepresentables: `Email` en vez de `String` + check; `NonEmptyList` en vez de lista
-   posiblemente vacía; `PositiveInt` con `@KapTypeSafe`/value class en vez de `Int` con if.
-2. **Núcleo puro, efectos en los bordes.** El cálculo no toca red, reloj, aleatoriedad
-   ni persistencia. Los efectos viven en bordes tipados (interfaces/SPI, handlers al
-   borde). Si una función mezcla cálculo y efecto: separala (núcleo puro testiable + borde mínimo).
-3. **Errores como valores.** Dominio: `Result`/`Either`/`Option`/`Validated`. `throw`
-   SOLO para bugs e irrecuperables, en el borde. Nunca excepciones como control de flujo.
-   Diseño fino de errores: `kap/docs/design/error-semantics.md`.
-4. **Composición sobre imperativo.** Preferí `map` / `andThen` / `.with` / `fold` /
-   `traverse`. Un `var` acumulador o `while` en código de dominio requiere justificación
-   (rendimiento *medido*) y aislamiento.
-5. **Inmutabilidad por defecto.** `val`, data classes inmutables, colecciones
-   persistentes. La mutación compartida solo vía `Ref`/`SyncCell` de kap (ver
-   [[kap-abstractions]]), nunca objetos mutables sueltos.
+1. **Types first.** Model the domain as an ADT (sealed class / discriminated union)
+   BEFORE writing logic. Which states truly exist? Make the invalid ones
+   unrepresentable: `Email` instead of `String` + check; `NonEmptyList` instead of a
+   possibly empty list; `PositiveInt` with `@KapTypeSafe`/value class instead of `Int` with an if.
+2. **Pure core, effects at the edges.** The computation touches no network, clock,
+   randomness or persistence. Effects live in typed edges (interfaces/SPI, handlers at
+   the edge). If a function mixes computation and effect: separate it (testable pure
+   core + minimal edge).
+3. **Errors as values.** Domain: `Result`/`Either`/`Option`/`Validated`. `throw`
+   ONLY for bugs and unrecoverable errors, at the edge. Never exceptions as flow control.
+   Fine-grained error design: `kap/docs/design/error-semantics.md`.
+4. **Composition over imperative.** Prefer `map` / `andThen` / `.with` / `fold` /
+   `traverse`. An accumulator `var` or `while` in domain code requires justification
+   (*measured* performance) and isolation.
+5. **Immutability by default.** `val`, immutable data classes, persistent
+   collections. Shared mutation only via kap's `Ref`/`SyncCell` (see
+   [[kap-abstractions]]), never loose mutable objects.
 
-## Ejemplo (Kotlin) — el patrón antes/después
+## Example (Kotlin) — the before/after pattern
 
-Antes (imperativo: mutación + excepción como control de flujo):
+Before (imperative: mutation + exception as flow control):
 
 ```kotlin
 var total = 0
@@ -35,7 +36,7 @@ for (e in events) {
 }
 ```
 
-Después (denotacional: cada error es un valor, el cálculo es una expresión):
+After (denotational: every error is a value, the computation is an expression):
 
 ```kotlin
 fun total(events: List<Event>): Either<BadAmount, Int> =
@@ -44,17 +45,17 @@ fun total(events: List<Event>): Either<BadAmount, Int> =
 // `traverse` = la de kap/Arrow; en stdlib puro, un fold sobre Either
 ```
 
-## Checklist antes de commitear
+## Checklist before committing
 
-- ¿El núcleo del cambio es puro? ¿Podés señalar el archivo/línea exacta donde viven los efectos?
-- ¿Hay `var` / colecciones mutables / `while` en código de dominio? ¿Cada uno tiene justificación?
-- ¿Los errores del dominio son valores?
-- ¿La abstracción nueva tiene una ley o invariante? Si sí → property test ([[algebraic-laws-testing]]).
-- ¿Es la solución más simple que preserva corrección, claridad y testabilidad?
+- Is the core of the change pure? Can you point to the exact file/line where the effects live?
+- Are there `var` / mutable collections / `while` in domain code? Does each one have a justification?
+- Are the domain errors values?
+- Does the new abstraction have a law or invariant? If yes → property test ([[algebraic-laws-testing]]).
+- Is it the simplest solution that preserves correctness, clarity and testability?
 
 ## Anti-dogma
 
-- El código existente que ya decidió manda: la ley aplica a código nuevo y a piezas
-  que ya se están tocando. No reescribir código válido "para que sea más funcional".
-- No introducir frameworks funcionales/reactivos sin necesidad real.
-- Una función simple y clara le gana a una abstracción elegante pero críptica.
+- The existing code that already decided rules: the law applies to new code and to pieces
+  that are already being touched. Do not rewrite valid code "to make it more functional".
+- Do not introduce functional/reactive frameworks without a real need.
+- A simple and clear function beats an elegant but cryptic abstraction.

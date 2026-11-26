@@ -1,125 +1,125 @@
-# Questionnaire 3/4 — Testing y CI (día a día)
+# Questionnaire 3/4 — Testing and CI (day to day)
 
-Referencia ejecutable: kap (leyes Kotest, virtual time), agent-brain (eval gate,
-e2e-real contra binario real, contract tests file↔Kafka).
+Executable reference: kap (Kotest laws, virtual time), agent-brain (eval gate,
+e2e-real against the real binary, contract tests file↔Kafka).
 
-## Unit y property
+## Unit and property
 
-**1. ¿Un unit test que necesita mockear la DB?**
-❌ mockear el repo en un test del "servicio".
-✅ testear el núcleo puro directamente; la integración de bordes va a capa integration.
-Por qué: si el core necesita mocks, el efecto no está en el borde.
+**1. A unit test that needs to mock the DB?**
+❌ mocking the repo in a test of the "service".
+✅ testing the pure core directly; the integration of edges goes to the integration layer.
+Why: if the core needs mocks, the effect is not at the edge.
 
-**2. ¿Una abstracción nueva?**
-❌ commit sin ley ni property test.
-✅ ley explícita + `*LawsTest.kt` con checkAll/Arb (patrón kap).
-Por qué: sin ley no hay substitutabilidad; con ley, refactorizar es seguro.
+**2. A new abstraction?**
+❌ a commit with neither a law nor a property test.
+✅ an explicit law + `*LawsTest.kt` with checkAll/Arb (kap pattern).
+Why: without a law there is no substitutability; with a law, refactoring is safe.
 
-**3. ¿Testear que "el primer error corta"?**
-❌ assert solo del resultado.
-✅ side-effect flags: verificar que el lado salteado NO ejecutó (patrón kap
+**3. Testing that "the first error cuts short"?**
+❌ asserting only the result.
+✅ side-effect flags: verify that the skipped side did NOT execute (kap pattern
 FailurePathLawsTest).
-Por qué: short-circuit es una promesa de efectos, no solo de valores.
+Why: short-circuit is a promise about effects, not only about values.
 
-**4. ¿Generadores de datos de test?**
-❌ datos hardcodeados únicos.
-✅ generadores (Arb) para property tests + mínimo caso concreto para regresiones.
-Por qué: aleatorio encuentra lo que el ejemplo no; el caso mínimo documenta.
+**4. Test data generators?**
+❌ one-off hardcoded data.
+✅ generators (Arb) for property tests + a minimal concrete case for regressions.
+Why: random finds what the example does not; the minimal case documents.
 
-**5. ¿Un bug de producción?**
-❌ fix directo y deploy.
-✅ test de regresión primero (rojo) → fix → verde → commit.
-Por qué: el test es la memoria del bug; el fix sin test reaparece.
+**5. A production bug?**
+❌ direct fix and deploy.
+✅ regression test first (red) → fix → green → commit.
+Why: the test is the memory of the bug; the fix without a test comes back.
 
 ## Integration
 
-**6. ¿DB real en tests de integración?**
-❌ SQLite/H2 "aproximación" del dialecto.
-✅ Testcontainers con la DB real (pg con pgvector, patrón agent-brain compose).
-Por qué: el dialecto real muerde en runtime, no en H2.
+**6. A real DB in integration tests?**
+❌ SQLite/H2 "approximation" of the dialect.
+✅ Testcontainers with the real DB (pg with pgvector, agent-brain compose pattern).
+Why: the real dialect bites at runtime, not in H2.
 
-**7. ¿Kafka/Redpanda en tests?**
-❌ simular el topic con listas.
-✅ Redpanda real + contract test: mismos fixtures por file-transport y por Kafka
-deben dar la misma DB (patrón golden de agent-brain).
-Por qué: el contrato transporte↔handler es lo que se testea.
+**7. Kafka/Redpanda in tests?**
+❌ simulating the topic with lists.
+✅ real Redpanda + contract test: the same fixtures through file-transport and through Kafka
+must produce the same DB (agent-brain golden pattern).
+Why: the transport↔handler contract is what gets tested.
 
-**8. ¿Testear que la app funciona contra SU cliente real?**
-❌ testear solo contra el servidor que escribiste.
-✅ e2e con el protocolo real contra el binario instalado (agent-brain: e2e contra
-el plugin MCP instalado, no contra un stub).
-Por qué: el stub comparte tus mismos errores de supuesto.
+**8. Testing that the app works against ITS real client?**
+❌ testing only against the server you wrote.
+✅ e2e with the real protocol against the installed binary (agent-brain: e2e against
+the installed MCP plugin, not against a stub).
+Why: the stub shares your same assumption errors.
 
 ## E2E / black-box
 
-**9. ¿Qué toca un e2e black-box?**
-❌ importar clases internas del módulo para "arreglar" el test.
-✅ solo interfaz pública: HTTP/CLI/bus; assertions sobre efectos observables
-(rows en pg, mensajes en topic, status codes).
-Por qué: black-box que toca internals deja de ser black-box.
+**9. What does an e2e black-box touch?**
+❌ importing internal classes of the module to "fix" the test.
+✅ only the public interface: HTTP/CLI/bus; assertions on observable effects
+(rows in pg, messages in the topic, status codes).
+Why: a black-box that touches internals stops being a black-box.
 
-**10. ¿Ambiente de e2e?**
-❌ "parecido" con servicios mockeados.
-✅ tan real como sea posible: contenedores reales, seeds idénticos, datos de
-producción sintética (el ambiguo "similar a la realidad" del owner).
-Por qué: los bugs viven en la combinación real, no en cada pieza.
+**10. The e2e environment?**
+❌ "similar" with mocked services.
+✅ as real as possible: real containers, identical seeds, synthetic production
+data (the owner's ambiguous "similar to reality").
+Why: bugs live in the real combination, not in each piece.
 
-**11. ¿Cómo no vuelver el e2e lento e instable?**
-❌ arrancar el mundo por test.
-✅ ambiente compartido por suite, seeds deterministas, reinicio por test solo
-del estado que muta.
-Por qué: e2e es la capa cara; el aislamiento se compra en el estado, no en la infra.
+**11. How not to make the e2e slow and unstable?**
+❌ booting the world per test.
+✅ an environment shared per suite, deterministic seeds, a reset per test only
+of the state that mutates.
+Why: e2e is the expensive layer; isolation is bought in the state, not in the infrastructure.
 
-## Tiempo virtual y determinismo
+## Virtual time and determinism
 
-**12. ¿Testear code que espera/reintenta?**
-❌ sleep en el test "para darle tiempo".
-✅ virtual time (kap-stream: TODOS los tests en virtual time) o Schedule inyectada
-con clock controlado.
-Por qué: determinista, y los flaky se volvieron imposibles.
+**12. Testing code that waits/retries?**
+❌ sleep in the test "to give it time".
+✅ virtual time (kap-stream: ALL the tests in virtual time) or an injected Schedule
+with a controlled clock.
+Why: deterministic, and the flaky ones became impossible.
 
-**13. ¿Race conditions en tests?**
-❌ dejar el test verde por suerte y seguir.
-✅ reproducir con stress determinista (N threads × M ops, latches) y arreglar el
-diseño (Ref/SyncCell), no el test.
-Por qué: kap SyncCellTest: la ley se prueba bajo contención real.
+**13. Race conditions in tests?**
+❌ leaving the test green by luck and moving on.
+✅ reproduce with deterministic stress (N threads × M ops, latches) and fix the
+design (Ref/SyncCell), not the test.
+Why: kap SyncCellTest: the law is proven under real contention.
 
-## CI y gates
+## CI and gates
 
-**14. ¿El pre-push hook corre la suite completa?**
-❌ sí — se come a los agentes y al flujo (medido 30/10/2026).
-✅ push con `--no-verify`; el gate de calidad es CI remoto.
-Por qué: regla del owner en AGENTS.md; el hook local no escala.
+**14. Does the pre-push hook run the whole suite?**
+❌ yes — it eats the agents and the flow (measured 30/10/2026).
+✅ push with `--no-verify`; the quality gate is remote CI.
+Why: the owner's rule in AGENTS.md; the local hook does not scale.
 
-**15. ¿Cuándo se commitea?**
-❌ acumular horas sin commit.
-✅ cada unidad lógica verificable (fix, feature, suite) = commit+push inmediato.
-Por qué: un stall no debe poder borrar horas de trabajo (regla AGENTS.md).
+**15. When do you commit?**
+❌ piling up hours without a commit.
+✅ every verifiable logical unit (fix, feature, suite) = immediate commit+push.
+Why: a stall must not be able to wipe out hours of work (AGENTS.md rule).
 
-**16. ¿Gate de calidad de retrieval/eval?**
-❌ "eyebollear" los resultados del RAG/eval.
-✅ gate numérico en CI con umbral (agent-brain: recall@5 ≥ 0.9) + artefactos del run.
-Por qué: el gate es la definición operativa de "funciona".
+**16. A quality gate for retrieval/eval?**
+❌ "eyeballing" the RAG/eval results.
+✅ a numeric gate in CI with a threshold (agent-brain: recall@5 ≥ 0.9) + run artifacts.
+Why: the gate is the operational definition of "it works".
 
-**17. ¿Un test de leyes que falla?**
-❌ borrarlo/skip "temporal".
-✅ o el código violó la ley (fix código) o la ley estaba mal escrita (fix ley, con
-justificación en el commit).
-Por qué: las leyes son el contrato; debilitarlas es mentirse.
+**17. A law test that fails?**
+❌ deleting it / skipping it "temporarily".
+✅ either the code violated the law (fix the code) or the law was badly written (fix the law,
+with justification in the commit).
+Why: the laws are the contract; weakening them is lying to yourself.
 
-**18. ¿Cobertura como objetivo?**
-❌ perseguir % de cobertura.
-✅ núcleo puro al 100% natural; leyes + pirámide como objetivo; el % es síntoma,
-no meta.
-Por qué: el núcleo puro se testea casi gratis; la cobertura de bordes la dan
+**18. Coverage as the goal?**
+❌ chasing a coverage %.
+✅ pure core at 100% naturally; laws + pyramid as the goal; the % is a symptom,
+not a target.
+Why: the pure core is tested almost for free; the coverage of the edges comes from
 integration/e2e.
 
-**19. ¿Tests que dependen del orden?**
-❌ test B presupone lo que hizo test A.
-✅ cada test monta y limpia su estado; orden aleatorio viable.
-Por qué: el orden-dependiente es un estado global disfrazado.
+**19. Tests that depend on order?**
+❌ test B presupposes what test A did.
+✅ every test sets up and cleans its own state; random order viable.
+Why: order-dependence is global state in disguise.
 
-**20. ¿Flaky test "rojo de vez en cuando"?**
-❌ reintentarlo en CI hasta que pase.
-✅ determinarlo (tiempo virtual, latches, seeds) y arreglar la causa real.
-Por qué: retry = normalizar la no-determinación que vas a tener en prod.
+**20. A flaky test "red every now and then"?**
+❌ retrying it in CI until it passes.
+✅ make it deterministic (virtual time, latches, seeds) and fix the real cause.
+Why: retry = normalizing the non-determinism you are going to have in prod.

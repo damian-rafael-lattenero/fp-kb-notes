@@ -1,35 +1,35 @@
-# Leyes algebraicas → property tests
+# Algebraic laws → property tests
 
-Una abstracción sin ley es decoración. En kap, TODA abstracción pública tiene leyes
-property-testeadas con Kotest (inputs aleatorios) — ese es el estándar del owner.
+An abstraction without a law is decoration. In kap, EVERY public abstraction has laws
+that are property-tested with Kotest (random inputs) — that is the owner's standard.
 
-## El patrón
+## The pattern
 
-1. Definí la abstracción junto con sus leyes (Functor/Applicative/Monad/Monoid/isolation…).
-2. Cada ley = un property test con generadores aleatorios (`Kotest`: `checkAll`, Arb).
-3. Los tests de leyes viven en módulos separados (`IsolationLawsTest.kt`,
+1. Define the abstraction together with its laws (Functor/Applicative/Monad/Monoid/isolation…).
+2. Every law = a property test with random generators (`Kotest`: `checkAll`, Arb).
+3. Law tests live in separate modules (`IsolationLawsTest.kt`,
    `ValidatedLawsTest.kt`, `CancellationPropertyTest.kt`, `KapStreamLawsTest.kt`,
-   `FailurePathLawsTest.kt`) — se identifican por nombre y sobreviven refactors.
-4. Una ley no se "testea con asserts puntuales": se testea con generadores sobre
-   valores arbitrarios del dominio.
+   `FailurePathLawsTest.kt`) — they are identified by name and survive refactors.
+4. A law is not "tested with one-off asserts": it is tested with generators over
+   arbitrary values of the domain.
 
-## Leyes que conviene conocer de memoria
+## Laws worth knowing by heart
 
-- Functor: identidad, composición de maps.
-- Applicative: identidad, homomorfismo, interchange, composición.
-- Monad: left identity, right identity, asociatividad (monad chaining).
-- Monoid: asociatividad + elemento neutro (para fold/accumulate).
-- Validated: acumulación asociativa y preservación de orden (NEL append).
-- Cancelación: `CancellationException` NUNCA se captura/convierte/acumula — sagrada.
-- Streams: estrategia de backpressure, orden y cancelación (KapStreamLawsTest).
+- Functor: identity, composition of maps.
+- Applicative: identity, homomorphism, interchange, composition.
+- Monad: left identity, right identity, associativity (monad chaining).
+- Monoid: associativity + neutral element (for fold/accumulate).
+- Validated: associative accumulation and order preservation (NEL append).
+- Cancellation: `CancellationException` is NEVER caught/converted/accumulated — sacred.
+- Streams: backpressure strategy, order and cancellation (KapStreamLawsTest).
 
-## Cuándo exigir property tests
+## When to require property tests
 
-- Abstracción nueva con ley → property test obligatorio (checklist de la skill).
-- Invariantes de dominio que son difíciles de ejemplificar (rangos, orden, límites).
-- Concurrencia: leyes con tiempo virtual (ver [[testing-pyramid]]), nunca sleeps.
+- New abstraction with a law → property test mandatory (the skill's checklist).
+- Domain invariants that are hard to exemplify (ranges, order, limits).
+- Concurrency: laws with virtual time (see [[testing-pyramid]]), never sleeps.
 
 ## Anti-dogma
 
-Si la "abstracción" no tiene ley verificable y no compone, probablemente sea una
-función disfrazada — escribila como función simple.
+If the "abstraction" has no verifiable law and does not compose, it is probably a
+disguised function — write it as a simple function.

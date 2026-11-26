@@ -1,10 +1,10 @@
-# Kotlin aplicado: idiomas FP del owner
+# Applied Kotlin: the owner's FP idioms
 
-Haskell es la referencia denotacional; Kotlin es el terreno práctico. El mapping:
+Haskell is the denotational reference; Kotlin is the practical terrain. The mapping:
 `sealed class` = ADT/type union; `value class` = newtype; `Either/Validated` = Either;
-kap = las abstracciones; Arrow presente (kap-arrow, arrow-core 2.3) pero kap primero.
+kap = the abstractions; Arrow present (kap-arrow, arrow-core 2.3) but kap first.
 
-## ADTs con sealed classes
+## ADTs with sealed classes
 
 ```kotlin
 sealed interface PaymentState {
@@ -15,38 +15,38 @@ sealed interface PaymentState {
 }
 ```
 
-`when` sobre un sealed es EXHAUSTIVO: el compilador es el primer reviewer. Agregar
-un caso nuevo = todos los sites rompen compilación = refactor guiado.
+`when` over a sealed type is EXHAUSTIVE: the compiler is the first reviewer. Adding
+a new case = all sites break compilation = guided refactoring.
 
-## Newtypes con value class
+## Newtypes with value class
 
 ```kotlin
 @JvmInline @KapTypeSafe value class Email(val raw: String)
 @JvmInline @KapTypeSafe value class NonEmptyList<A>(...)  // o el tipo kap equivalente
 ```
 
-`String` para email, `Int` para edad, `List<T>` para "al menos uno" — son estados
-inválidos representables. El newtype los hace irrepresentables y documentales.
+`String` for email, `Int` for age, `List<T>` for "at least one" — these are
+representable invalid states. The newtype makes them unrepresentable and self-documenting.
 
-## Errores
+## Errors
 
-- Dominio: `Either<E, A>` (kap/Arrow), `Validated` con `withV` para acumular, `Option`
-  para ausencia. Ver [[kap-abstractions]] y las tres disciplinas de
+- Domain: `Either<E, A>` (kap/Arrow), `Validated` with `withV` to accumulate, `Option`
+  for absence. See [[kap-abstractions]] and the three disciplines of
   `docs/design/error-semantics.md` (Accumulate / Short-circuit / Convert).
-- `throw` solo en bordes para irrecuperables; `CancellationException` jamás se traga.
-- Kotlin stdlib `Result` aceptable en bordes con externals; en dominio preferir Either.
+- `throw` only at edges for unrecoverables; `CancellationException` is never swallowed.
+- Kotlin stdlib `Result` acceptable at edges with externals; in the domain prefer Either.
 
-## Suspend y composición
+## Suspend and composition
 
-- `suspend fun` es la IO monad de Kotlin: funciones suspend = descripciones; runBlocking
-  solo en main/tests virtuales.
-- `traverse`/`sequence` antes de for+acumulador; `fold` antes de `var`.
-- En stdlib puro (sin kap/Arrow): `runCatching` no como control de flujo de dominio;
-  modelar con sealed Result propio.
+- `suspend fun` is Kotlin's IO monad: suspend functions = descriptions; runBlocking
+  only in main/virtual tests.
+- `traverse`/`sequence` before for+accumulator; `fold` before `var`.
+- In pure stdlib (without kap/Arrow): `runCatching` not as domain flow control;
+  model with your own sealed Result.
 
-## Estructura de proyecto (lo que hacen bot y agent-brain)
+## Project structure (what bot and agent-brain do)
 
-- core puro sin dependencias de IO; módulos de integración aparte (kap-ktor, SPIs).
-- adapters al borde: HTTP (ktor), DB (jdbc), reloj inyectado como interfaz.
-- El nombre del módulo revela el borde: `kap-ktor` es el borde HTTP, `kap-stream`
-  el borde de productores/consumidores.
+- pure core with no IO dependencies; integration modules kept apart (kap-ktor, SPIs).
+- adapters at the edge: HTTP (ktor), DB (jdbc), clock injected as an interface.
+- The module name reveals the edge: `kap-ktor` is the HTTP edge, `kap-stream`
+  the producer/consumer edge.

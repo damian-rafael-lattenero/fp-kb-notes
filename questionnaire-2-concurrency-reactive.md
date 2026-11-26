@@ -1,145 +1,145 @@
-# Questionnaire 2/4 — Concurrencia y reactividad (día a día)
+# Questionnaire 2/4 — Concurrency and reactivity (day to day)
 
-Referencias ejecutables: kap-resilience (Schedule), kap-stream (backpressure),
+Executable references: kap-resilience (Schedule), kap-stream (backpressure),
 kap-core (isolation, Ref/SyncCell), detekt rule `ManualWaitLoop`.
 
-## Polling y cadencias
+## Polling and cadences
 
-**1. ¿Esperar a que un recurso esté listo?**
-❌ `while (true) { if (ready()) break; delay(1.seconds) }` — detekt `ManualWaitLoop` lo
-marca; el stop/cancel vive escondido en el cuerpo.
+**1. Waiting for a resource to be ready?**
+❌ `while (true) { if (ready()) break; delay(1.seconds) }` — detekt `ManualWaitLoop` flags
+it; the stop/cancel lives hidden inside the body.
 ✅ `Kap { probe() }.repeatWhile { !it }.retry(Schedule.spaced(500.milliseconds))`
-— cadencia como valor, cancelación y jitter como política.
-Por qué: "polling loops as control flow" están prohibidos por doctrina.
+— cadence as a value, cancellation and jitter as policy.
+Why: "polling loops as control flow" are forbidden by doctrine.
 
-**2. ¿Reintentar una llamada que puede fallar?**
-❌ retry manual con contador + delay + try/catch.
+**2. Retrying a call that can fail?**
+❌ manual retry with a counter + delay + try/catch.
 ✅ `Kap { call() }.retry(Schedule.spaced(1.seconds) and Schedule.times(5))`
-Por qué: el schedule compone (spaced + times + doUntil) y se testea en virtual time.
+Why: the schedule composes (spaced + times + doUntil) and is tested in virtual time.
 
-**3. ¿Pollar hasta que la fuente quede vacía (drain)?**
-❌ loop con `var consecutiveEmpty = 0` y umbrales mágicos.
+**3. Polling until the source is empty (drain)?**
+❌ loop with `var consecutiveEmpty = 0` and magic thresholds.
 ✅ `KapStream.pollUntilQuiet(progress, Schedule.spaced(50.ms) and Schedule.debounce(3) { it.quiet })`
-Por qué: la ventana de silencio es política (debounce), no contador; leyes de
-work-only emission y quiet-driven termination ya testeadas.
+Why: the silence window is policy (debounce), not a counter; the laws of
+work-only emission and quiet-driven termination are already tested.
 
-**4. ¿Delay/jitter en un retry?**
-❌ `delay(1000 + Random.nextInt(500))` escrito a mano.
-✅ schedule con jitter como política de kap-resilience.
-Por qué: el retry a mano olvida cancelación y backoff; el schedule no.
+**4. Delay/jitter in a retry?**
+❌ `delay(1000 + Random.nextInt(500))` written by hand.
+✅ schedule with jitter as a kap-resilience policy.
+Why: the hand-made retry forgets cancellation and backoff; the schedule does not.
 
-## Backpressure y streams
+## Backpressure and streams
 
-**5. ¿Productor rápido, consumidor lento?**
-❌ `Channel(ChannelCapacity.UNLIMITED)` — OOM diferido.
-✅ kap-stream con backpressure NOMBRADO: `Suspend` (exact, default), buffer(n),
-conflate, dropOldest, keepLast(n) — escrito en el stage que aplica.
-Por qué: la política de presión es una decisión del grafo, no un detalle oculto.
+**5. Fast producer, slow consumer?**
+❌ `Channel(ChannelCapacity.UNLIMITED)` — deferred OOM.
+✅ kap-stream with NAMED backpressure: `Suspend` (exact, default), buffer(n),
+conflate, dropOldest, keepLast(n) — written in the stage where it applies.
+Why: the pressure policy is a decision of the graph, not a hidden detail.
 
-**6. ¿Transformar un Flow en lógica de dominio?**
-❌ lógica de negocio dentro de `flow { ... }` con try/catch internos.
-✅ `KapStream.from(flow)` y stages `Kap` con las mismas error semantics del resto.
-Por qué: los stages componen con retry/isolation/backpressure del framework.
+**6. Turning a Flow into domain logic?**
+❌ business logic inside `flow { ... }` with internal try/catch.
+✅ `KapStream.from(flow)` and `Kap` stages with the same error semantics as the rest.
+Why: the stages compose with the framework's retry/isolation/backpressure.
 
-**7. ¿Un "hot" stream compartido entre N consumidores?**
-❌ broadcast manual con listas de subscribers mutables.
-✅ el grafo de kap-stream con stages y backpressure explícito.
-Por qué: subscription/unsubscription manual siempre pierde un caso.
+**7. A "hot" stream shared among N consumers?**
+❌ manual broadcast with mutable lists of subscribers.
+✅ the kap-stream graph with explicit stages and backpressure.
+Why: manual subscription/unsubscription always loses a case.
 
-**8. ¿Polling periódico "cada N segundos"?**
+**8. Periodic polling "every N seconds"?**
 ❌ `while (true) { work(); delay(N) }`
 ✅ `KapStream.emitted(Kap { work() }).every(Schedule.spaced(N.seconds))`
-(o `Schedule.doUntil { cond }` para cortar por dato).
-Por qué: la cadencia es Schedule; `times(n)`/`doUntil` cortan sin banderas booleanas.
+(or `Schedule.doUntil { cond }` to cut on data).
+Why: the cadence is Schedule; `times(n)`/`doUntil` cut without boolean flags.
 
-## Estructura y cancelación
+## Structure and cancellation
 
-**9. ¿Lanzar tarea en paralelo y esperar todas?**
-❌ `list.map { GlobalScope.launch { ... } }` + join a mano.
-✅ grafo con `with`/`zip`/`traverse` de kap — scope estructurado, failure de un
-branch cancela los hermanos (ley).
-Por qué: sin scope estructurado hay tareas huérfanas al fallar.
+**9. Launching tasks in parallel and waiting for all of them?**
+❌ `list.map { GlobalScope.launch { ... } }` + manual join.
+✅ a graph with kap's `with`/`zip`/`traverse` — structured scope, the failure of one
+branch cancels the siblings (law).
+Why: without a structured scope there are orphan tasks when something fails.
 
-**10. ¿Un hijo que falla no debe matar a sus hermanos?**
-❌ try/catch por branch a mano.
-✅ operador CONVERT (`settled`, `recover`) — corre aislado en su propio
-`coroutineScope` (ley Isolation).
-Por qué: el aislamiento es ley testeada, no convención.
+**10. A child that fails must not kill its siblings?**
+❌ manual try/catch per branch.
+✅ the CONVERT operator (`settled`, `recover`) — it runs isolated in its own
+`coroutineScope` (Isolation law).
+Why: isolation is a tested law, not a convention.
 
-**11. ¿Capturar CancellationException para "limpiar"?**
-❌ `catch (e: Exception) { log }` — se traga la cancelación.
-✅ re-throw siempre; limpieza con `finally` o handlers de scope.
-Por qué: cancelación sagrada (ley de kap, `CancellationPropertyTest`).
+**11. Catching CancellationException to "clean up"?**
+❌ `catch (e: Exception) { log }` — it swallows the cancellation.
+✅ always re-throw; clean up with `finally` or scope handlers.
+Why: sacred cancellation (kap law, `CancellationPropertyTest`).
 
-**12. ¿Timeout de una fase?**
-❌ `withTimeout` pelado + catch genérico.
-✅ `timeout(d)` para fases que DEBEN cancelar; `timeoutAsFailure(d)` cuando el
-timeout es un failure reintentable.
-Por qué: dos ADTs distintos para dos intenciones distintas.
+**12. Timeout of a phase?**
+❌ bare `withTimeout` + generic catch.
+✅ `timeout(d)` for phases that MUST cancel; `timeoutAsFailure(d)` when the
+timeout is a retryable failure.
+Why: two distinct ADTs for two distinct intentions.
 
-**13. ¿Sincronizar hilos con sleeps?**
-❌ `Thread.sleep(200)` esperando "que llegue el otro hilo".
-✅ latches/conditions (patrón `SyncCellTest`) o código suspend con `Channel`/`Ref`.
-Por qué: sleep = carrera disfrazada de test verde.
+**13. Synchronizing threads with sleeps?**
+❌ `Thread.sleep(200)` waiting for "the other thread to arrive".
+✅ latches/conditions (`SyncCellTest` pattern) or suspend code with `Channel`/`Ref`.
+Why: sleep = a race disguised as a green test.
 
-**14. ¿Estado compartido entre coroutines?**
-❌ `mutableMapOf` + `synchronized` a mano.
-✅ `Ref` (suspending) o `SyncCell` (lock-free, sin suspender, leyes de atomicidad).
-Por qué: la mutación compartida solo existe con leyes probadas.
+**14. Shared state between coroutines?**
+❌ `mutableMapOf` + hand-written `synchronized`.
+✅ `Ref` (suspending) or `SyncCell` (lock-free, without suspending, atomicity laws).
+Why: shared mutation exists only with tested laws.
 
-**15. ¿Un callback de librería que no puede suspender?**
-❌ meter lógica suspend adentro con runBlocking.
-✅ `SyncCell`/atomicos + un Channel para despachar al mundo suspend.
-Por qué: el borde no-suspend no bloquea; el puente es explícito.
+**15. A library callback that cannot suspend?**
+❌ putting suspend logic inside it with runBlocking.
+✅ `SyncCell`/atomics + a Channel to dispatch to the suspend world.
+Why: the non-suspend edge does not block; the bridge is explicit.
 
-**16. ¿Colas de trabajo internas?**
-❌ `ArrayDeque` + thread propio.
-✅ kap-stream/Channel con backpressure + scope estructurado.
-Por qué: el runtime ya resuelve cancelación y presión; no reimplementar (kap
+**16. Internal work queues?**
+❌ `ArrayDeque` + its own thread.
+✅ kap-stream/Channel with backpressure + structured scope.
+Why: the runtime already solves cancellation and pressure; do not reimplement it (kap
 "wraps the runtime, never reimplements it").
 
-**17. ¿Reintentos infinitos?**
-❌ `retry` sin tope "porque siempre eventualmente sale".
-✅ schedule con `times(n)` o `withMaxDuration(...)` — budget explícito.
-Por qué: reintentos sin límite = bomba de recursos con nombre optimista.
+**17. Infinite retries?**
+❌ `retry` with no cap "because it always eventually succeeds".
+✅ schedule with `times(n)` or `withMaxDuration(...)` — an explicit budget.
+Why: retries without a limit = a resource bomb with an optimistic name.
 
-**18. ¿Circuit breaker casero?**
-❌ contador de fallos manual + flag booleano.
-✅ `withCircuitBreaker(...)` de kap-resilience (con isolation y métricas).
-Por qué: el breaker tiene estados y leyes; casero olvida la mitad-abierto.
+**18. A home-made circuit breaker?**
+❌ a manual failure counter + a boolean flag.
+✅ kap-resilience's `withCircuitBreaker(...)` (with isolation and metrics).
+Why: the breaker has states and laws; a home-made one forgets half-open.
 
-**19. ¿Ejecutar en paralelo y tomar el primero que responde?**
-❌ dos `async` + cancelar el perdedor a mano.
+**19. Running in parallel and taking the first one to answer?**
+❌ two `async` + cancelling the loser by hand.
 ✅ `firstSuccessOf` (CONVERT + isolation).
-Por qué: la carrera es un operador con ley, no dos futures sueltos.
+Why: the race is an operator with a law, not two loose futures.
 
-**20. ¿Stream que debe procesar TODO sin perder nada?**
-❌ buffer/conflate "por las dudas".
-✅ backpressure `Suspend` (exact, default) — nada se cae, el sink frena al source.
-Por qué: default exacto = la pérdida requiere decisión explícita, no accidente.
+**20. A stream that must process EVERYTHING without losing anything?**
+❌ buffer/conflate "just in case".
+✅ `Suspend` backpressure (exact, default) — nothing falls off, the sink brakes the source.
+Why: exact by default = loss requires an explicit decision, not an accident.
 
-**21. ¿Testear concurrencia?**
-❌ tests con sleeps y "espero que pase".
-✅ virtual time (kap-stream: 39 tests, todos virtual time) o latches reales.
-Por qué: sleep-test = flaky verde; virtual time = determinista y rápido.
+**21. Testing concurrency?**
+❌ tests with sleeps and "I hope it passes".
+✅ virtual time (kap-stream: 39 tests, all virtual time) or real latches.
+Why: a sleep-test = flaky green; virtual time = deterministic and fast.
 
-**22. ¿Enviar trabajo a otro thread pool?**
-❌ `thread { ... }` manual.
-✅ dispatcher/executor inyectado como borde; el grafo decide.
-Por qué: el dispatch es configuración, no lógica.
+**22. Sending work to another thread pool?**
+❌ manual `thread { ... }`.
+✅ dispatcher/executor injected as an edge; the graph decides.
+Why: dispatch is configuration, not logic.
 
-**23. ¿Un job periódico del sistema (el ejemplo del stack)?**
-❌ loop infinito en un hilo.
-✅ LaunchAgent/scheduler externo que dispara; el proceso hace una unidad y sale
-(o KapStream.emitted().every(schedule) dentro de un proceso residente).
-Por qué: la cadencia pertenece al scheduler; el proceso es una función.
+**23. A periodic system job (the example of the stack)?**
+❌ an infinite loop in a thread.
+✅ an external LaunchAgent/scheduler that triggers it; the process does one unit and exits
+(or KapStream.emitted().every(schedule) inside a resident process).
+Why: the cadence belongs to the scheduler; the process is a function.
 
-**24. ¿Métricas de la concurrencia?**
-❌ counters en variables estáticas.
-✅ el tracer/SPI (KapTracer) y Prometheus (patrón agent-brain: /metrics scrapeado).
-Por qué: la observabilidad también es un borde tipado.
+**24. Concurrency metrics?**
+❌ counters in static variables.
+✅ the tracer/SPI (KapTracer) and Prometheus (agent-brain pattern: /metrics scraped).
+Why: observability is also a typed edge.
 
-**25. ¿"async esperar" como API pública?**
-❌ exponer `fun doIt(): CompletableFuture` y `suspend fun doItS()` duplicados.
-✅ una sola entrada suspend; el mundo no-suspend se adapta en el borde.
-Por qué: dos APIs = dos verdades que divergen.
+**25. "async await" as a public API?**
+❌ exposing duplicated `fun doIt(): CompletableFuture` and `suspend fun doItS()`.
+✅ a single suspend entry point; the non-suspend world is adapted at the edge.
+Why: two APIs = two truths that diverge.

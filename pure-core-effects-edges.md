@@ -42,7 +42,7 @@ After (denotational: every error is a value, the computation is an expression):
 fun total(events: List<Event>): Either<BadAmount, Int> =
     events.traverse { validate(it.amount) }        // Either<BadAmount, PositiveInt>
         .map { amounts -> amounts.fold(0, Int::plus) }
-// `traverse` = la de kap/Arrow; en stdlib puro, un fold sobre Either
+// `traverse` = the one from kap/Arrow; in pure stdlib, a fold over Either
 ```
 
 ## Checklist before committing

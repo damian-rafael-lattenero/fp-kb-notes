@@ -158,7 +158,7 @@ Why: the best documentation is a type that does not allow the bug.
 Why: reflection is the end of static typing; the when is verifiable.
 
 **29. chaining maps with long lambdas?**
-❌ `.map { ... 30 líneas ... }`
+❌ `.map { ... 30 lines ... }`
 ✅ extract into a pure named function with a precise signature; the chain stays readable.
 Why: composition reads as a pipeline; the long anonymous lambda hides it.
 

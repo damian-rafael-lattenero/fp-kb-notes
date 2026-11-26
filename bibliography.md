@@ -1,72 +1,72 @@
-# Bibliografía canónica del owner (qué leer para qué)
+# The owner's canonical bibliography (what to read for what)
 
-El canon está organizado por pilar. Regla de uso en RAG: esta lista es el MAPA;
-la profundidad vive en las notas curadas y en los libros (que NO están indexados
-por copyright — solo sus ideas destiladas aquí y en fuentes libres).
+The canon is organized by pillar. Rule of use in RAG: this list is the MAP; the
+depth lives in the curated notes and in the books (which are NOT indexed due to
+copyright — only their ideas distilled here and in free sources).
 
-## Teoría de categorías (el mapa denotacional)
-- **Category Theory for Programmers** (Milewski) — *libre online*; LA referencia
-  para functor/applicative/monad con ojos de programador. Yoneda, adjunciones, monads.
-- **Seven Sketches** (Fong & Spivak) — *libre*; composición aplicada, óptica,
-  recursos/monoidales. Para pensar diseño como Wiring.
-- **String Diagrams for CS** (Piedeleu & Zanasi) — *libre*; notación de string
-  diagrams para razonar pipelines.
-- Awodey / Leinster (Basic Category Theory, *libre*) — rigor matemático.
-- Mac Lane (Categories for the Working Mathematician) — la fuente última.
-- Riehl (Category Theory in Context) — contexto y ejemplos.
+## Category theory (the denotational map)
+- **Category Theory for Programmers** (Milewski) — *free online*; THE reference for
+  functor/applicative/monad with a programmer's eyes. Yoneda, adjunctions, monads.
+- **Seven Sketches** (Fong & Spivak) — *free*; applied composition, optics,
+  resources/monoidals. For thinking of design as Wiring.
+- **String Diagrams for CS** (Piedeleu & Zanasi) — *free*; string diagram notation for
+  reasoning about pipelines.
+- Awodey / Leinster (Basic Category Theory, *free*) — mathematical rigor.
+- Mac Lane (Categories for the Working Mathematician) — the ultimate source.
+- Riehl (Category Theory in Context) — context and examples.
 
-## Haskell (pureza de referencia)
-- **Haskell Programming from First Principles** (Allen & Moronuki) — fundamentos
-  de tipos/laziness/sintaxis; el "why" profundo.
-- **Haskell Programming** (Hutton) — formal y compacto; semántica denotacional.
-- **Parallel and Concurrent Programming in Haskell** (Marlow) — *libre*; la base
-  denotacional de la doctrina de concurrencia (STM, estructurada).
-- **Purely Functional Data Structures** (Okasaki) — estructuras persistentes;
-  por qué inmutabilidad no cuesta lo que se teme.
-- LYAH / Real World Haskell — *libres*; introducción y práctica clásica.
-- Soar with Haskell (Wu) — moderno; mónadas en diseño real.
+## Haskell (reference purity)
+- **Haskell Programming from First Principles** (Allen & Moronuki) — fundamentals of
+  types/laziness/syntax; the deep "why".
+- **Haskell Programming** (Hutton) — formal and compact; denotational semantics.
+- **Parallel and Concurrent Programming in Haskell** (Marlow) — *free*; the denotational
+  basis of the concurrency doctrine (STM, structured).
+- **Purely Functional Data Structures** (Okasaki) — persistent structures; why
+  immutability does not cost what is feared.
+- LYAH / Real World Haskell — *free*; introduction and classic practice.
+- Soar with Haskell (Wu) — modern; monads in real design.
 
-## Tipos
-- **Types and Programming Languages** (Pierce) — teoría de tipos seria; ADTs y
-  sistemas con fundamentos.
-- **Thinking with Types** (Maguire) — programación a nivel de tipos en Haskell.
-- **Type-Driven Development with Idris** (Brady) — *libre*; tipos que dirigen el
-  diseño (el espíritu de "inválido irrepresentable" llevado al límite).
-- Harper (PFPL) — semántica de lenguajes tipados.
+## Types
+- **Types and Programming Languages** (Pierce) — serious type theory; ADTs and
+  systems with foundations.
+- **Thinking with Types** (Maguire) — type-level programming in Haskell.
+- **Type-Driven Development with Idris** (Brady) — *free*; types that drive the
+  design (the spirit of "unrepresentable invalid" taken to the limit).
+- Harper (PFPL) — semantics of typed languages.
 
-## FP aplicada / Kotlin
-- **Domain Modeling Made Functional** (Wlaschin) — EL libro del estilo del owner:
-  dominio como ADT + funcional; leer para diseño de dominio.
-- **Grokking Simplicity** (Normand) — separar cálculo de acción; para explicar
-  por qué núcleo puro/efectos al borde.
-- **Functional Programming in Kotlin** (Vermeulen, Bjarnason, Chiusano) — el
-  puente directo Haskell→Kotlin; aritmética de typeclasses en JVM.
-- **FP in Scala** (Chiusano & Bjarnason) — el original de la línea (fp-kb notes
-  heredan muchos ejemplos).
+## Applied FP / Kotlin
+- **Domain Modeling Made Functional** (Wlaschin) — THE book of the owner's style:
+  domain as ADT + functional; read for domain design.
+- **Grokking Simplicity** (Normand) — separating calculation from action; to explain
+  why pure core/effects at the edge.
+- **Functional Programming in Kotlin** (Vermeulen, Bjarnason, Chiusano) — the direct
+  Haskell→Kotlin bridge; typeclass arithmetic on the JVM.
+- **FP in Scala** (Chiusano & Bjarnason) — the original of the line (fp-kb notes
+  inherit many examples).
 - **Kotlin Coroutines: Deep Dive** (Elizarov, conceptual) — structured concurrency.
-- **Effective Kotlin** (Moskała) — idiomas JVM; complemento pragmático.
+- **Effective Kotlin** (Moskała) — JVM idioms; pragmatic complement.
 
-## Reactivo y arquitectura
+## Reactive and architecture
 - **Reactive Design Patterns** (Kuhn et al.) — backpressure, isolation, resilient
-  pipelines: la base de la doctrina kap-stream/resilience.
-- **Functional Reactive Programming** (Blackheath & Jones) — FRP clásico; behavior
-  que pliega eventos (el fold de RenderState).
-- **Functional Design and Architecture** (Granin) — cómo se ve una arquitectura
-  funcional en producción.
-- **Domain-Driven Design** (Evans) + **Clean Architecture** (Martin) — bordes y
-  lenguaje; usar con filtro anti-dogma.
+  pipelines: the basis of the kap-stream/resilience doctrine.
+- **Functional Reactive Programming** (Blackheath & Jones) — classic FRP; behavior
+  that folds events (the fold of RenderState).
+- **Functional Design and Architecture** (Granin) — what a functional architecture
+  looks like in production.
+- **Domain-Driven Design** (Evans) + **Clean Architecture** (Martin) — edges and
+  language; use with the anti-dogma filter.
 
 ## Tests
-- Kap mismo: LAWS.md + `docs/design/error-semantics.md` — el canon ejecutable.
-- Property-Based Testing with PropEr/FsCheck/Hedgehog (libres) — para el patrón
-  checkAll/Arb.
+- Kap itself: LAWS.md + `docs/design/error-semantics.md` — the executable canon.
+- Property-Based Testing with PropEr/FsCheck/Hedgehog (free) — for the checkAll/Arb
+  pattern.
 
-## Mapa rápido de consulta
-| Necesito... | Ir a |
+## Quick reference map
+| I need to... | Go to |
 |---|---|
-| decidir si una abstracción vale | Milewski (leyes) + anti-dogma skill |
-| modelar un dominio | Wlaschin + questionnaire-1 |
-| elegir Either/Validated | kap error-semantics + questionnaire-1 |
-| diseñar retry/backpressure | kap-resilience/kap-stream + questionnaire-2 |
-| decidir tests | testing-pyramid + questionnaire-3 |
-| sellar la ley mecánica | detekt rules + questionnaire-4 |
+| decide whether an abstraction is worth it | Milewski (laws) + anti-dogma skill |
+| model a domain | Wlaschin + questionnaire-1 |
+| choose Either/Validated | kap error-semantics + questionnaire-1 |
+| design retry/backpressure | kap-resilience/kap-stream + questionnaire-2 |
+| decide on tests | testing-pyramid + questionnaire-3 |
+| seal the mechanical law | detekt rules + questionnaire-4 |

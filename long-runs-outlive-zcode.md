@@ -2,17 +2,19 @@
 
 **Owner law, 2026-12-05: a run that may exceed the Bash tool's 2-minute budget never runs inside ZCode.** The tool's default timeout is 120,000 ms, and the process it spawns lives in ZCode's process tree: a hang or restart kills the tree, so a 22-minute run with 3 minutes left restarts from zero. A run that cannot be bounded under two minutes goes to `fleet tab`, which hands it to a Ghostty tab owned by Ghostty, not by the app.
 
+**Owner law, 2026-12-09: background is ALWAYS the default, and the terminal never holds the turn.** `nushell-law.nu` rewrites an omitted `run_in_background` to `true`. Only a demonstrably sub-two-minute command may explicitly select `false`, and ZCode then holds the model turn for at most 10 seconds: the Bash lifecycle commits the still-running process to the background at that deadline, so thinking and terminal execution continue independently. Background work means continue other work or end the turn; its completion notification wakes the session. Polling and blocking output fetches are forbidden.
+
 ## The three layers
 
-1. **The question, every command.** "Can I bound this under 2 minutes with evidence?" Evidence is a measured earlier run or an obviously small intent. No evidence means tab. It is a worst-case question; the optimistic estimate is the failure mode.
+1. **The question, every command.** "Can I bound this under 2 minutes with evidence?" Evidence is a measured earlier run or an obviously small intent. Only then may explicit `run_in_background=false` select foreground. No evidence means background by default, and a potentially long run means tab. It is a worst-case question; the optimistic estimate is the failure mode.
 2. **The declaration.** A script that is long by nature says so in its own header, `# long: <measured why>`. The declaration lives with the code, so it cannot drift from it.
-3. **The gate.** `nushell-law.nu`'s `long-command` row denies a command that names a declared-long script (a `.nu` at the interpreter position, or `fleet <verb>`), or a known-long external (`gradle build|test`, `pnpm install|build`, `docker build|compose up`, `git clone`, `brew upgrade`, `ollama pull`, `agent-brain index`). Exempt: `fleet tab …` and `--dry-run`. The deny names the exact retry.
+3. **The gate.** `nushell-law.nu`'s `long-command` row denies a command that names a declared-long script (a `.nu` at the interpreter position, or `fleet <verb>`), or a known-long external (`gradle build|test`, `pnpm install|build`, `docker build|compose up`, `git clone`, `brew upgrade`, `ollama pull`, `agent-brain index`), even when `run_in_background=true`. Exempt: `fleet tab …` and `--dry-run`. The deny names the exact retry and its completion subscription.
 
 ## The mechanism
 
-`fleet tab <label> "<command>"` writes `~/.fleet/tabs/<label>/command.txt`, opens a Ghostty tab titled `<label>` with `initial working directory` set to the caller's cwd, and types the runner (`nu-nightly tab-run.nu --label <label>`). The call returns in under a second; the run's output stays live in the tab and is copied into `run.log`; `run.status` holds `<code> <secs>` (deploy-all's own format) and `run.pid` the runner's pid. The status file is deleted at launch, so its presence always means *this* run ended.
+`fleet tab <label> "<command>"` writes `~/.fleet/tabs/<label>/command.txt`, opens a Ghostty tab titled `<label>` with `initial working directory` set to the caller's cwd, and types the runner (`nu-nightly tab-run.nu --label <label>`). The launcher returns in under a second and may explicitly run foreground; the run's output stays live in the tab and is copied into `run.log`; `run.status` holds `<code> <secs>` (deploy-all's own format) and `run.pid` the runner's pid. The status file is deleted at launch, so its presence always means *this* run ended.
 
-Reading it back: `fleet tab status <label>` answers `exited <code> in <secs>s | running, pid <n> | lost | none`; `fleet tab read <label>` prints the tail with ANSI/OSC and C0 controls stripped — control codes are an agent injection vector, not just noise. `fleet tab close <label>` closes the tabs by title and keeps the files as evidence.
+The subscription is `fleet tab await <label>` issued as a background Bash call (the default: omit `run_in_background`). It watches for `run.status` creation, exits with the run's own code, and its `<task-notification>` wakes the session. Continue other work or end the turn after subscribing; never poll. `fleet tab status <label>` and `fleet tab read <label>` are one-shot diagnostics after completion, never a wait.
 
 ## Measured (2026-12-05, Ghostty 1.4.0)
 

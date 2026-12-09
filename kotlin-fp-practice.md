@@ -21,12 +21,35 @@ a new case = all sites break compilation = guided refactoring.
 ## Newtypes with value class
 
 ```kotlin
-@JvmInline @KapTypeSafe value class Email(val raw: String)
-@JvmInline @KapTypeSafe value class NonEmptyList<A>(...)  // or the equivalent kap type
+// A newtype: one property, one validated door.
+@JvmInline
+value class Email private constructor(val raw: String) {
+    init { require(raw.contains("@")) { "invalid email" } }
+    companion object {
+        fun parse(text: String): Either<BadEmail, Email> =
+            if (text.contains("@")) Either.Right(Email(text))
+            else Either.Left(BadEmail(text))
+    }
+}
+
+// @KapTypeSafe is the BUILDER tool (slot names prevent same-type swaps),
+// not the validation door; it decorates constructors/functions whose
+// parameters are already domain types.
+@KapTypeSafe
+fun buildUser(email: Email, backup: Email): User = User(email, backup)
 ```
 
 `String` for email, `Int` for age, `List<T>` for "at least one" — these are
-representable invalid states. The newtype makes them unrepresentable and self-documenting.
+representable invalid states. The newtype makes them unrepresentable and
+self-documenting. For a non-empty list prefer Arrow's `NonEmptyList` (kap-arrow
+uses it natively); a hand-rolled value class enforces it with
+`init { require(items.isNotEmpty()) }`.
+
+Runtime caveat: the private constructor is a Kotlin-source guarantee. On the
+JVM the public synthetic `box-impl` bypasses `init`, so Java/reflection can
+build an invalid value; Kotlin construction and kotlinx.serialization do run
+the check. Boxing happens at nullable-primitive, generic, interface and array
+positions. Full receipts: `kotlin-kb/notes/value-classes.md`.
 
 ## Errors
 

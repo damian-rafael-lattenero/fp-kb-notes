@@ -2,7 +2,7 @@
 
 **Owner law, 2026-12-05: a run that may exceed the Bash tool's 2-minute budget never runs inside ZCode.** The tool's default timeout is 120,000 ms, and the process it spawns lives in ZCode's process tree: a hang or restart kills the tree, so a 22-minute run with 3 minutes left restarts from zero. A run that cannot be bounded under two minutes goes to `fleet tab`, which hands it to a Ghostty tab owned by Ghostty, not by the app.
 
-**Owner law, 2026-12-09: background is ALWAYS the default, and the terminal never holds the turn.** `nushell-law.nu` rewrites an omitted `run_in_background` to `true`. Only a demonstrably sub-two-minute command may explicitly select `false`, and ZCode then holds the model turn for at most 10 seconds: the Bash lifecycle commits the still-running process to the background at that deadline, so thinking and terminal execution continue independently. Background work means continue other work or end the turn; its completion notification wakes the session. Polling and blocking output fetches are forbidden.
+**Owner law, 2026-12-09: the terminal never holds the turn beyond 10 seconds.** The default path starts the command in the foreground and lets it hold the model turn for at most 10 seconds; the Bash lifecycle then commits the still-running process to the background, so thinking and terminal execution continue independently. `nushell-law.nu` sets that handoff budget; explicit `run_in_background=true` detaches immediately. Background work means continue other work or end the turn; its completion notification wakes the session. Polling and blocking output fetches are forbidden.
 
 ## The three layers
 
